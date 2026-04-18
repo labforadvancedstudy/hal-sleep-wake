@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hal-sleep-wake"
+version = "0.0.1"
+description = "Phase I MVP scaffolding for the HAL sleep-wake continual-learning reference implementation."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "TBD" }
+authors = [
+    { name = "Lab for Advanced Study" },
+]
+dependencies = [
+    "torch>=2.2",
+    "torchvision>=0.17",
+    "peft>=0.10",
+    "numpy",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/labforadvancedstudy/hal-sleep-wake"
+Paper = "https://github.com/labforadvancedstudy/paper/blob/main/HAL/L1_Hierarchical_Abstraction_All_You_Need_v2.md"
+
+[tool.setuptools.packages.find]
+include = ["hal_sleep_wake*"]
+exclude = ["tests*", "scripts*", "results*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
