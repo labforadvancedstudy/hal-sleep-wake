@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-import torch
 import torch.nn as nn
 from peft import LoraConfig, PeftModel, get_peft_model
 from torchvision.models import resnet18
@@ -53,7 +52,9 @@ def attach_lora(
     )
     peft_model = get_peft_model(model, cfg)
     lora_params = [p for n, p in peft_model.named_parameters() if "lora_" in n]
-    # Safety: freeze everything peft left trainable that is not a LoRA tensor.
+    # Authoritative final requires_grad state: LoRA tensors train, everything
+    # else is frozen. peft may leave non-LoRA trainable in edge cases; this
+    # loop enforces the contract regardless.
     for n, p in peft_model.named_parameters():
         p.requires_grad_("lora_" in n)
     return peft_model, lora_params
@@ -72,12 +73,3 @@ def build_model(hp: HyperParams, num_classes: int) -> tuple[PeftModel, list[nn.P
 
 def count_trainable(model: nn.Module) -> int:
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
-
-
-def extract_head_state(model: PeftModel) -> dict[str, torch.Tensor]:
-    """Snapshot the classifier head (base + LoRA deltas) for per-task restore."""
-    state: dict[str, torch.Tensor] = {}
-    for name, p in model.named_parameters():
-        if ".fc." in name or name.endswith(".fc.weight") or name.endswith(".fc.bias"):
-            state[name] = p.detach().clone()
-    return state

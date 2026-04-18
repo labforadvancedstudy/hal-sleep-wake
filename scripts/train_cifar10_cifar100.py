@@ -44,6 +44,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
                    help="Override HyperParams.batch_size.")
     p.add_argument("--no-sleep", action="store_true",
                    help="Disable sleep consolidation (baseline for ablation).")
+    p.add_argument("--replay-n", type=int, default=None,
+                   help="Samples drawn from L1 buffer per wake step "
+                        "(0 = replay off, default from HyperParams).")
     p.add_argument("--device", type=str, default=None,
                    help="Override HyperParams.device (cpu / cuda / mps).")
     p.add_argument("--seed", type=int, default=None, help="Override seed.")
@@ -61,6 +64,8 @@ def _apply_overrides(hp: HyperParams, args: argparse.Namespace) -> HyperParams:
         hp.device = args.device
     if args.seed is not None:
         hp.seed = args.seed
+    if args.replay_n is not None:
+        hp.replay_n = args.replay_n
     return hp
 
 
@@ -125,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
             task_id=task_id,
             epochs=hp.epochs_per_task,
             buffer=buffer,
+            replay_n=hp.replay_n,
         )
         print(f"  wake per-epoch mean loss: {losses}")
 

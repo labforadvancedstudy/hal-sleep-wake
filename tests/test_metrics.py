@@ -56,3 +56,15 @@ def test_forgetting_three_tasks():
     am.record_round([0.50, 0.60, 0.95])  # task 0: 0.50, task 1: 0.60, task 2: 0.95
     # forgetting = mean[ (0.90 - 0.50), (0.80 - 0.60) ] = (0.40 + 0.20) / 2 = 0.30
     assert forgetting_rate(am) == pytest.approx(0.30)
+
+
+def test_forgetting_zero_when_task_improves():
+    """If a task's final accuracy beats its past best, forgetting stays at 0.
+
+    Documents the ``max_{j <= T-1}`` (includes final round) convention —
+    our formula can never go negative for improvement cases.
+    """
+    am = AccuracyMatrix(num_tasks=2)
+    am.record_round([0.50, 0.0])   # after task 0: task 0 at 0.50
+    am.record_round([0.90, 0.80])  # after task 1: task 0 IMPROVED to 0.90
+    assert forgetting_rate(am) == pytest.approx(0.0)

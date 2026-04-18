@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass
 class HyperParams:
     """Single source of truth for MVP hyperparameters.
 
-    Sleep merge formula: ``W' = W + (alpha / r) * B @ A`` (per task).
-    ``sleep_scale`` (``s``) multiplies that delta as an extra safety knob,
-    so effective merge is ``W' = W + s * (alpha / r) * B @ A``.
+    Sleep merge formula (paper §2.4): ``W' = W + (alpha / r) * B @ A``.
+    ``sleep_scale`` (``s``) is an ad-hoc scalar not from the paper; it
+    multiplies that delta so ablations can attenuate consolidation:
+    ``W' = W + s * (alpha / r) * B @ A``. Default 1.0 reproduces the
+    paper's unscaled formula.
     """
 
     # Task schedule (Phase I: CIFAR-10 then CIFAR-100).
@@ -31,17 +33,26 @@ class HyperParams:
 
     # Sleep / wake cadence.
     sleep_every_n_tasks: int = 1  # fire sleep at the end of every task
-    sleep_scale: float = 1.0  # extra scalar on the merged delta
+    sleep_scale: float = 1.0      # extra ad-hoc scalar on the merged delta
 
-    # L1 working-memory buffer.
+    # L1 working-memory buffer + replay.
     buffer_capacity: int = 256
+    replay_n: int = 0             # samples drawn from L1 per wake step; 0 = off
 
     # Runtime.
     device: str = "cpu"
     seed: int = 0
 
-    # Misc.
-    extra: dict[str, float] = field(default_factory=dict)
+    def __post_init__(self) -> None:
+        if len(self.num_classes_per_task) != len(self.tasks):
+            raise ValueError(
+                f"num_classes_per_task length ({len(self.num_classes_per_task)}) "
+                f"must match tasks length ({len(self.tasks)})"
+            )
+        if self.replay_n < 0:
+            raise ValueError("replay_n must be >= 0")
+        if self.buffer_capacity <= 0:
+            raise ValueError("buffer_capacity must be positive")
 
     def plan(self) -> str:
         """Return a compact plan string (used by --dry-run)."""
@@ -57,6 +68,7 @@ class HyperParams:
             f"  sleep cadence         : every {self.sleep_every_n_tasks} task(s)",
             f"  sleep merge scale (s) : {self.sleep_scale}",
             f"  L1 buffer capacity    : {self.buffer_capacity}",
+            f"  L1 replay per step    : {self.replay_n}",
             f"  device                : {self.device}",
             f"  seed                  : {self.seed}",
         ]

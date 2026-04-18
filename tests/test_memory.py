@@ -51,3 +51,13 @@ def test_buffer_clear():
     assert len(buf) == 0
     with pytest.raises(RuntimeError):
         buf.sample(1)
+
+
+def test_buffer_mixes_multiple_task_ids():
+    """Replay's whole point: draw across tasks, not just the current one."""
+    buf = TaskBatchBuffer(capacity=32)
+    buf.add_batch(torch.zeros(8, 3, 4, 4), torch.zeros(8, dtype=torch.long), task_id=0)
+    buf.add_batch(torch.ones(8, 3, 4, 4), torch.ones(8, dtype=torch.long), task_id=1)
+    # Sample the whole buffer; both task IDs must appear.
+    _xs, _ys, tids = buf.sample(16, generator=torch.Generator().manual_seed(0))
+    assert set(tids.tolist()) == {0, 1}
